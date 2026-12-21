@@ -5,6 +5,7 @@
 #include "array_store.h"
 #include "hash_store.h"
 #include "avl_store.h"
+#include "indexed_store.h"
 
 // Count heap bytes so we can report peak memory
 static std::size_t liveBytes = 0, peakBytes = 0;
@@ -23,6 +24,9 @@ void operator delete(void* p) noexcept {
     std::free(real);
 }
 void operator delete(void* p, std::size_t) noexcept { operator delete(p); }
+void* operator new[](std::size_t n) { return operator new(n); }
+void operator delete[](void* p) noexcept { operator delete(p); }
+void operator delete[](void* p, std::size_t) noexcept { operator delete(p); }
 
 const long long YEAR_START = 1735689600LL;
 const long long WINDOW = 90 * 86400LL;       // 90-day statement
@@ -64,16 +68,16 @@ int main() {
     if (!csv) { std::puts("Cannot write CSV"); return 1; }
     std::fprintf(csv, "structure,N,operation,count,total_ms,avg_us,peak_mb\n");
 
-    const char* names[] = {"Array", "Hash", "AVL"};
+    const char* names[] = {"Array", "Hash", "AVL", "AVL+Index"};
     const int sizes[] = {10000, 25000, 50000, 100000, 150000};
 
     for (int N : sizes) {
-        for (int k = 0; k < 3; k++) {
+        for (int k = 0; k < 4; k++) {
             std::size_t base = liveBytes;
             peakBytes = liveBytes;
             Store* s = k == 0 ? static_cast<Store*>(new ArrayStore)
                      : k == 1 ? static_cast<Store*>(new HashStore)
-                              : static_cast<Store*>(new AVLStore);
+                              : k == 2 ? static_cast<Store*>(new AVLStore) : static_cast<Store*>(new IndexedStore);
             std::mt19937 rng(7);             // same workload for every structure
             long long check = 0;
             double mb = 0, start = now();

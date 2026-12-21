@@ -93,6 +93,7 @@ public:
     long long rotations = 0;
     ~AVLStore() { destroy(root); }
     int height() const { return ht(root); }
+    void removeKey(const Transaction& t) { root = erase(root, t); }
 
     void insert(const Transaction& t) override { root = add(root, t); }  // O(log n)
     Transaction* find(int id) override {
