@@ -1,136 +1,100 @@
-# \# Bank Transaction History Engine
+<h1 align="center">Bank Transaction History Engine</h1>
 
-# 
+<p align="center">
+  <b>ID lookup and date-range statement queries on 150,000 records</b><br>
+  Four data structures built from scratch in C++ and benchmarked head to head
+</p>
 
-# \*\*DS-Project-250901048-AI02\*\* | M Rohan Sajid | Reg. No. 250901048 | AI02
+<p align="center">
+  M Rohan Sajid &nbsp;|&nbsp; Reg. No. 250901048 &nbsp;|&nbsp; AI02<br>
+  209111 Data Structures, Fall 2026, Institute of Space Technology
+</p>
 
-# Course 209111 Data Structures, Fall 2026, Institute of Space Technology
+---
 
-# 
+## Contents
 
-# \## Problem statement
+1. [Problem statement](#problem-statement)
+2. [Data structures compared](#data-structures-compared)
+3. [Repository layout](#repository-layout)
+4. [Build and run](#build-and-run)
+5. [Benchmark results](#benchmark-results)
+6. [Verdict](#verdict)
+7. [Notes and declaration](#notes-and-declaration)
 
-# 
+## Problem statement
 
-# A bank must answer two very different queries quickly: find a transaction by ID, and list an
+A bank has to answer two very different questions quickly:
 
-# account's transactions between two dates. This project implements four data structures from
+- **Find** transaction #X (customer support, fraud checks, reversals).
+- **Statement**: list one account's transactions between two dates.
 
-# scratch in C++ and benchmarks them on the same operations and data (150,000 synthetic records,
+This project implements four data structures from scratch in C++ and runs identical operations on identical data (150,000 synthetic records) at N = 10k, 25k, 50k, 100k and 150k.
 
-# N = 10k, 25k, 50k, 100k, 150k).
+**Operations:** insert, find by ID, delete by ID, date-range statement for an account, top-K largest amounts, and a 10,000-operation mixed stress test (40% find, 30% statement, 15% insert, 15% delete).
 
-# 
+## Data structures compared
 
-# \## Data structures compared
+| # | Structure | Key idea |
+|---|-----------|----------|
+| 1 | Unsorted dynamic array | Baseline. Linear scan for every query. |
+| 2 | Hash table (separate chaining) | Keyed by transaction ID. Rehashes at load factor 0.75. |
+| 3 | AVL tree | Keyed by (account, timestamp, ID). Self-balancing with rotations. |
+| 4 | AVL + Index | AVL tree for statements plus a hash index on ID. |
 
-# 
+## Repository layout
 
-# | Structure | Key idea |
+| Folder | Contents |
+|--------|----------|
+| `src/` | Data structures (`array_store.h`, `hash_store.h`, `avl_store.h`, `indexed_store.h`), shared code (`common.h`), tests, `benchmark.cpp`, interactive driver `main.cpp` |
+| `data_scripts/` | Dataset generator `generate.cpp` and a 100-line `sample.csv` |
+| `benchmarks/` | `results.csv`, the timing and memory log |
+| `report/` | Technical report (PDF) and benchmark plots |
 
-# |---|---|
+## Build and run
 
-# | Unsorted dynamic array | Baseline, linear scan for every query |
+Requires g++ with C++17 (tested with g++ 16.1.0 on Windows 11, Git Bash). Run from the repository root.
 
-# | Hash table (separate chaining) | Keyed by transaction ID, rehash at load factor 0.75 |
+```bash
+# 1. Generate the dataset (fixed seed 42, so it is identical on every run)
+mkdir -p data
+g++ -O2 -std=c++17 data_scripts/generate.cpp -o generate.exe
+./generate.exe
 
-# | AVL tree | Keyed by (account, timestamp, ID), self-balancing with rotations |
+# 2. Interactive driver (find, statement, insert, delete, stats)
+g++ -O2 -std=c++17 src/main.cpp -o main.exe
+./main.exe
 
-# | AVL + Index | AVL tree for statements plus a hash index on ID |
+# 3. Full benchmark (writes benchmarks/results.csv)
+g++ -O2 -std=c++17 src/benchmark.cpp -o benchmark.exe
+./benchmark.exe
+```
 
-# 
+The full `data/transactions.csv` is not committed (see `.gitignore`); the generator recreates it.
 
-# Operations: insert, find by ID, delete by ID, date-range statement for an account, top-K largest
+## Benchmark results
 
-# amounts, and a 10,000-operation mixed stress test (40% find, 30% statement, 15% insert, 15% delete).
+Time in milliseconds at N = 150,000:
 
-# 
+| Operation | Array | Hash | AVL | AVL + Index |
+|-----------|------:|-----:|----:|------------:|
+| 1,000 finds by ID | 98.8 | 0.098 | 1148.1 | **0.058** |
+| 200 statements | 40.2 | 961.3 | 0.261 | **0.234** |
+| 1,000 deletes | 239.9 | **0.034** | 1182.8 | 0.578 |
+| 10,000 mixed operations | 1561.7 | 9020.0 | 6834.1 | **7.2** |
+| Peak memory (MB) | 18.00 | **10.01** | 10.30 | 20.31 |
 
-# \## Repository layout
+![Benchmark plots](report/benchmark_plots.png)
 
-# 
+## Verdict
 
-# \- `src/` data structures (`array\_store.h`, `hash\_store.h`, `avl\_store.h`, `indexed\_store.h`), shared code (`common.h`), tests, benchmark (`benchmark.cpp`) and interactive driver (`main.cpp`)
+- **Best overall: AVL + Index.** About 200x faster than the next best on the mixed test, at roughly twice the memory of a plain AVL tree.
+- **Worst overall: hash table.** Excellent for ID lookups and deletes, but it has no ordering, so every statement scans all records.
+- **Worst for ID lookups: plain AVL tree.** It is ordered by account and time, so a find by ID has to traverse the whole tree.
 
-# \- `data\_scripts/` dataset generator (`generate.cpp`) and a 100-line `sample.csv`
+Full complexity analysis and discussion: [`report/DS_Project_Report.pdf`](report/DS_Project_Report.pdf).
 
-# \- `benchmarks/` `results.csv` (timing and memory log)
+## Notes and declaration
 
-# \- `report/` technical report PDF and benchmark plots
-
-# 
-
-# \## Build and run
-
-# 
-
-# Requires g++ with C++17 (tested with g++ 16.1.0 on Windows 11, Git Bash). Run from the repository root.
-
-# 
-
-# ```bash
-
-# mkdir -p data
-
-# g++ -O2 -std=c++17 data\_scripts/generate.cpp -o generate.exe \&\& ./generate.exe   # creates data/transactions.csv
-
-# g++ -O2 -std=c++17 src/main.cpp -o main.exe                                       # interactive driver
-
-# g++ -O2 -std=c++17 src/benchmark.cpp -o benchmark.exe                             # benchmark, writes benchmarks/results.csv
-
-# ./main.exe
-
-# ```
-
-# 
-
-# The generator uses a fixed seed (42), so the dataset is identical on every run. The full CSV is
-
-# not committed (it is in `.gitignore`).
-
-# 
-
-# The interactive driver loads the dataset, then offers find, statement/top-K, insert, delete,
-
-# stats (AVL height, rotations, hash collisions) and a full benchmark run.
-
-# 
-
-# \## Results summary (N = 150,000, time in ms)
-
-# 
-
-# | Operation | Array | Hash | AVL | AVL+Index |
-
-# |---|---|---|---|---|
-
-# | 1,000 finds by ID | 98.8 | 0.098 | 1148.1 | 0.058 |
-
-# | 200 statements | 40.2 | 961.3 | 0.261 | 0.234 |
-
-# | 1,000 deletes | 239.9 | 0.034 | 1182.8 | 0.578 |
-
-# | 10,000 mixed operations | 1561.7 | 9020.0 | 6834.1 | 7.2 |
-
-# | Peak memory (MB) | 18.00 | 10.01 | 10.30 | 20.31 |
-
-# 
-
-# \*\*Verdict:\*\* AVL+Index is best overall (about 200x faster than the next best on the mixed test,
-
-# at twice the memory of a plain AVL tree). The hash table is worst overall on this workload because
-
-# it cannot answer range queries; the plain AVL tree is worst at ID lookup. See `report/DS\_Project\_Report.pdf`
-
-# for the complexity analysis and full discussion.
-
-# 
-
-# \## Notes
-
-# 
-
-# \- Timings are from a single run on an i7-1185G7 laptop, so small differences are noise.
-
-# \- No external datasets are used. An AI assistant (Claude) was used for guidance, code review and report drafting, as declared in the report.
-
+- Timings come from a single run on an Intel i7-1185G7 laptop, so small differences are noise.
+- No external datasets are used. An AI assistant (Claude) was used for guidance, code review and report drafting, as declared in the report.
